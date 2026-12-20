@@ -1,0 +1,173 @@
+{
+  "info": {
+    "name": "DineDash Member 5 Services",
+    "description": "Review and Promotion Service requests. Set tokens and webhookSecret in a private environment. See postman-tests.md for expected outcomes and the full test matrix.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "reviewBase", "value": "http://localhost:3101/api/reviews" },
+    { "key": "promotionBase", "value": "http://localhost:3102/api/promotions" },
+    { "key": "customerToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "serviceToken", "value": "" },
+    { "key": "webhookSecret", "value": "" },
+    { "key": "restaurantId", "value": "restaurant-12" },
+    { "key": "orderId", "value": "order-81" },
+    { "key": "userId", "value": "customer-24" },
+    { "key": "reviewId", "value": "" },
+    { "key": "promotionId", "value": "" },
+    { "key": "couponCode", "value": "FIRSTBITE" },
+    { "key": "expiredCouponCode", "value": "PASTDATE" }
+  ],
+  "item": [
+    {
+      "name": "Reviews",
+      "item": [
+        {
+          "name": "List restaurant reviews",
+          "request": { "method": "GET", "url": "{{reviewBase}}/restaurants/{{restaurantId}}/reviews" }
+        },
+        {
+          "name": "Get restaurant rating",
+          "request": { "method": "GET", "url": "{{reviewBase}}/restaurants/{{restaurantId}}/rating" }
+        },
+        {
+          "name": "Order completed webhook",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+            "const body = pm.variables.replaceIn(pm.request.body.raw);",
+            "const secret = pm.environment.get('webhookSecret') || pm.collectionVariables.get('webhookSecret');",
+            "const signature = CryptoJS.HmacSHA256(body, secret).toString(CryptoJS.enc.Hex);",
+            "pm.request.headers.upsert({ key: 'x-dinedash-signature', value: `sha256=${signature}` });"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "x-dinedash-signature", "value": "" }],
+            "body": { "mode": "raw", "raw": "{\n  \"eventId\": \"evt-order-481\",\n  \"eventType\": \"order.completed\",\n  \"data\": { \"orderId\": \"{{orderId}}\", \"userId\": \"{{userId}}\", \"restaurantId\": \"{{restaurantId}}\" }\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{reviewBase}}/webhooks/events"
+          }
+        },
+        {
+          "name": "Delivery completed webhook",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+            "const body = pm.variables.replaceIn(pm.request.body.raw);",
+            "const secret = pm.environment.get('webhookSecret') || pm.collectionVariables.get('webhookSecret');",
+            "const signature = CryptoJS.HmacSHA256(body, secret).toString(CryptoJS.enc.Hex);",
+            "pm.request.headers.upsert({ key: 'x-dinedash-signature', value: `sha256=${signature}` });"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "x-dinedash-signature", "value": "" }],
+            "body": { "mode": "raw", "raw": "{\n  \"eventId\": \"evt-delivery-481\",\n  \"eventType\": \"delivery.completed\",\n  \"data\": { \"orderId\": \"{{orderId}}\", \"userId\": \"{{userId}}\", \"restaurantId\": \"{{restaurantId}}\" }\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{reviewBase}}/webhooks/events"
+          }
+        },
+        {
+          "name": "Create review",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "if (pm.response.code === 201) { pm.collectionVariables.set('reviewId', pm.response.json()._id); }"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"restaurantId\": \"{{restaurantId}}\",\n  \"orderId\": \"{{orderId}}\",\n  \"rating\": 5,\n  \"comment\": \"Fresh, delicious, and right on time.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{reviewBase}}"
+          }
+        },
+        {
+          "name": "Invalid rating (expect 400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"restaurantId\": \"{{restaurantId}}\",\n  \"orderId\": \"another-order\",\n  \"rating\": 6,\n  \"comment\": \"Invalid rating test.\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{reviewBase}}"
+          }
+        },
+        {
+          "name": "Edit own review",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"rating\": 4, \"comment\": \"Updated after a second thought.\" }", "options": { "raw": { "language": "json" } } },
+            "url": "{{reviewBase}}/{{reviewId}}"
+          }
+        },
+        {
+          "name": "Admin review queue",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{reviewBase}}/admin/reviews" }
+        },
+        {
+          "name": "Hide review",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"status\": \"hidden\" }", "options": { "raw": { "language": "json" } } },
+            "url": "{{reviewBase}}/admin/reviews/{{reviewId}}/moderation"
+          }
+        },
+        {
+          "name": "Delete own review",
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }], "url": "{{reviewBase}}/{{reviewId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Promotions",
+      "item": [
+        { "name": "List available promotions", "request": { "method": "GET", "url": "{{promotionBase}}" } },
+        {
+          "name": "Create promotion",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "if (pm.response.code === 201) { pm.collectionVariables.set('promotionId', pm.response.json()._id); }"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"couponCode\": \"{{couponCode}}\",\n  \"description\": \"A little off your first order\",\n  \"discountType\": \"percentage\",\n  \"discountValue\": 20,\n  \"minimumOrderAmount\": 25,\n  \"expiresAt\": \"2027-12-31T23:59:59.000Z\",\n  \"usageLimit\": 50,\n  \"active\": true\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{promotionBase}}"
+          }
+        },
+        {
+          "name": "Validate coupon",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"couponCode\": \"{{couponCode}}\", \"orderAmount\": 42.50 }", "options": { "raw": { "language": "json" } } },
+            "url": "{{promotionBase}}/validate"
+          }
+        },
+        {
+          "name": "Promotion redeemed webhook",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+            "const body = pm.variables.replaceIn(pm.request.body.raw);",
+            "const secret = pm.environment.get('webhookSecret') || pm.collectionVariables.get('webhookSecret');",
+            "const signature = CryptoJS.HmacSHA256(body, secret).toString(CryptoJS.enc.Hex);",
+            "pm.request.headers.upsert({ key: 'x-dinedash-signature', value: `sha256=${signature}` });"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "x-dinedash-signature", "value": "" }],
+            "body": { "mode": "raw", "raw": "{\n  \"eventId\": \"evt-promo-915\",\n  \"eventType\": \"promotion.redeemed\",\n  \"data\": { \"couponCode\": \"{{couponCode}}\", \"orderId\": \"{{orderId}}\", \"userId\": \"{{userId}}\", \"discountAmount\": 8.5 }\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{promotionBase}}/webhooks/events"
+          }
+        },
+        {
+          "name": "Admin summary",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{promotionBase}}/admin/promotions/summary" }
+        },
+        {
+          "name": "Deactivate promotion",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"active\": false }", "options": { "raw": { "language": "json" } } },
+            "url": "{{promotionBase}}/{{promotionId}}/status"
+          }
+        },
+        {
+          "name": "Delete promotion",
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{promotionBase}}/{{promotionId}}" }
+        }
+      ]
+    }
+  ]
+}

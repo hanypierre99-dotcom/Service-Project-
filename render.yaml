@@ -1,0 +1,52 @@
+services:
+  - type: web
+    name: dinedash-review-service
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build:reviews
+    startCommand: npm run start --workspace @dinedash/review-service
+    envVars:
+      - key: REVIEWS_MONGODB_URI
+        sync: false
+      - key: REVIEWS_DB_NAME
+        value: ReviewsDB
+      - key: JWT_SECRET
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+
+  - type: web
+    name: dinedash-promotion-service
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build:promotions
+    startCommand: npm run start --workspace @dinedash/promotion-service
+    envVars:
+      - key: PROMOTIONS_MONGODB_URI
+        sync: false
+      - key: PROMOTIONS_DB_NAME
+        value: PromotionsDB
+      - key: JWT_SECRET
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+
+  - type: web
+    name: dinedash-web
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build:web
+    startCommand: npm run start --workspace @dinedash/web
+    envVars:
+      - key: NEXT_PUBLIC_REVIEW_API_URL
+        sync: false
+      - key: NEXT_PUBLIC_PROMOTION_API_URL
+        sync: false
+      - key: REVIEW_API_URL
+        sync: false
+      - key: PROMOTION_API_URL
+        sync: false

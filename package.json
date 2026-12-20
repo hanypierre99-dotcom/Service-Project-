@@ -1,0 +1,16 @@
+{
+  "name": "dinedash-member-5",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:reviews": "npm run start:dev --workspace @dinedash/review-service",
+    "dev:promotions": "npm run start:dev --workspace @dinedash/promotion-service",
+    "dev:web": "npm run dev --workspace @dinedash/web",
+    "build:reviews": "npm run build --workspace @dinedash/review-service",
+    "build:promotions": "npm run build --workspace @dinedash/promotion-service",
+    "build:web": "npm run build --workspace @dinedash/web",
+    "build": "npm run build:reviews && npm run build:promotions && npm run build:web"
+  }
+}
